@@ -1,0 +1,47 @@
+# Build artifacts
+build/
+build-simple/rootfs/
+build-simple/boot/
+build-simple/iso/
+output/*.iso
+output/*.sha256
+output/*.sha512
+output/*.zsync
+output/*.contents
+output/*.packages
+
+# OS files
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Large model files (use Git LFS if needed)
+*.bin
+*.onnx
+*.ppn
+*.gguf
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
