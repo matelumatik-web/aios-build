@@ -1,0 +1,159 @@
+# AI OS Policy Configuration
+# Controls which actions require confirmation, are allowed, or denied
+
+version: 1
+
+# Default action for tools not explicitly listed
+default_action: "ask"
+
+# Tool-specific rules
+rules:
+  # Terminal - command execution
+  - tool: "terminal"
+    pattern: "*"
+    action: "ask"
+    reason: "Command execution can modify system state"
+    exceptions:
+      # Allow read-only commands without confirmation
+      - pattern: "^(ls|cat|head|tail|grep|find|which|ps|df|free|uptime|whoami|pwd|echo|date|history)"
+        action: "allow"
+
+  # File operations
+  - tool: "file"
+    pattern: "read|list|stat"
+    action: "allow"
+    reason: "Read-only file operations are safe"
+  - tool: "file"
+    pattern: "write|append|delete|mkdir"
+    action: "ask"
+    reason: "File modifications require confirmation"
+    exceptions:
+      - pattern: "^/tmp/.*"
+        action: "allow"
+      - pattern: "^/home/aios/.*"
+        action: "allow"
+      - pattern: "^/opt/aios/.*"
+        action: "allow"
+      - pattern: "^/var/lib/aios/.*"
+        action: "allow"
+
+  # Package management
+  - tool: "package"
+    pattern: "search|list"
+    action: "allow"
+    reason: "Package queries are read-only"
+  - tool: "package"
+    pattern: "update|install|remove"
+    action: "ask"
+    reason: "Package changes affect system"
+    exceptions:
+      - pattern: "^install$"
+        packages: ["vim", "git", "curl", "wget", "htop", "tree", "jq", "yq", "fzf", "bat", "eza", "ripgrep", "fd-find"]
+        action: "allow"
+
+  # Systemd services
+  - tool: "systemd"
+    pattern: "status|logs"
+    action: "allow"
+    reason: "Service status queries are safe"
+  - tool: "systemd"
+    pattern: "start|stop|restart|enable|disable"
+    action: "ask"
+    reason: "Service changes affect system behavior"
+    exceptions:
+      - services: ["aios-agent", "aios-voice", "aios-gui", "ollama"]
+        action: "allow"
+
+  # Input simulation (mouse/keyboard)
+  - tool: "input"
+    pattern: "*"
+    action: "ask"
+    reason: "Input simulation can interfere with user"
+    exceptions:
+      - pattern: "^type$"
+        max_length: 100
+        action: "allow"
+
+  # Screenshots
+  - tool: "screenshot"
+    pattern: "capture"
+    action: "allow"
+    reason: "Screenshots are read-only"
+  - tool: "screenshot"
+    pattern: "analyze"
+    action: "ask"
+    reason: "VLM analysis sends screen content to model"
+
+  # Web search
+  - tool: "web_search"
+    pattern: "*"
+    action: "allow"
+    reason: "Web search is read-only, but requires internet"
+
+  # Agent self-development
+  - tool: "self_develop"
+    pattern: "*"
+    action: "ask"
+    reason: "Self-modification requires explicit approval"
+
+# Resource limits
+limits:
+  max_command_timeout: 300
+  max_file_size_mb: 100
+  max_concurrent_tools: 3
+  max_memory_mb: 2048
+  max_cpu_percent: 80
+
+# Time-based restrictions
+schedule:
+  background_tasks_only_on_ac: true
+  quiet_hours:
+    enabled: false
+    start: "23:00"
+    end: "07:00"
+    action: "deny_all_except_voice"
+
+# Network
+network:
+  allow_local: true
+  allow_internet: true
+  blocked_domains: []
+  allowed_domains: []
+
+# File system access
+filesystem:
+  read_only:
+    - "/etc"
+    - "/usr"
+    - "/boot"
+    - "/sys"
+    - "/proc"
+  read_write:
+    - "/home/aios"
+    - "/opt/aios"
+    - "/var/lib/aios"
+    - "/tmp"
+  denied:
+    - "/root"
+    - "/etc/shadow"
+    - "/etc/sudoers"
+    - "/etc/ssh/sshd_config"
+
+# Dangerous commands that always require confirmation
+dangerous_commands:
+  - "rm -rf"
+  - "dd if="
+  - "mkfs."
+  - "fdisk"
+  - "parted"
+  - "format"
+  - "> /dev/"
+  - "chmod 777"
+  - "chown -R"
+  - "systemctl stop"
+  - "systemctl disable"
+  - "apt remove"
+  - "apt purge"
+  - "reboot"
+  - "shutdown"
+  - "poweroff"

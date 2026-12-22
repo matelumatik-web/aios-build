@@ -1,0 +1,220 @@
+# AI OS - Base system packages
+# Kernel & firmware
+linux-image-amd64
+linux-headers-amd64
+firmware-linux
+firmware-linux-free
+firmware-linux-nonfree
+firmware-iwlwifi
+firmware-sof-signed
+intel-microcode
+
+# Boot & initramfs
+live-boot
+live-config
+live-config-systemd
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+
+# System
+systemd
+systemd-sysv
+dbus
+policykit-1
+sudo
+ca-certificates
+gnupg
+apt-transport-https
+curl
+wget
+gnupg2
+software-properties-common
+
+# Network
+network-manager
+network-manager-gnome
+wireless-tools
+wpasupplicant
+iproute2
+iptables
+nftables
+firewalld
+resolvconf
+
+# Wayland / Graphics
+sway
+waybar
+eww
+wl-clipboard
+grim
+slurp
+swappy
+swaylock
+swayidle
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+seatd
+libseat1
+libinput-tools
+
+# X11 compatibility
+xwayland
+xserver-xorg-video-all
+xserver-xorg-input-libinput
+
+# NVIDIA (RTX 3050) - will be installed via hook
+nvidia-detect
+
+# Audio
+pipewire
+pipewire-audio-client-libraries
+pipewire-pulse
+wireplumber
+alsa-utils
+pavucontrol
+libspa-0.2-bluetooth
+
+# Bluetooth
+bluez
+bluez-tools
+blueman
+
+# Fonts
+fonts-noto
+fonts-noto-cjk
+fonts-noto-color-emoji
+fonts-dejavu-core
+fonts-liberation2
+fonts-roboto
+fontconfig
+
+# Terminal & CLI
+foot
+kitty
+tmux
+zsh
+fish
+bash-completion
+fzf
+ripgrep
+fd-find
+bat
+eza
+jq
+yq
+git
+vim
+neovim
+micro
+htop
+btop
+ncdu
+tree
+
+# Python (agent runtime)
+python3
+python3-venv
+python3-pip
+python3-dev
+python3-setuptools
+python3-wheel
+python3-numpy
+python3-scipy
+python3-requests
+python3-aiohttp
+python3-websockets
+python3-sqlite3
+python3-yaml
+python3-toml
+python3-pydantic
+python3-rich
+python3-click
+python3-psutil
+python3-dbus-next
+python3-evdev
+python3-xlib
+python3-pillow
+python3-opencv
+python3-numpy
+
+# Build tools (for agent self-development)
+build-essential
+cmake
+ninja-build
+pkg-config
+libssl-dev
+libffi-dev
+python3-dev
+git
+cargo
+rustc
+golang-go
+nodejs
+npm
+
+# LLM / AI runtime
+ollama
+llama-cpp-python
+
+# Voice
+whisper.cpp
+piper-tts
+porcupine
+
+# Computer vision / VLM
+python3-torch
+python3-torchvision
+llava
+
+# System tools
+udev
+usbutils
+pciutils
+lsb-release
+dmidecode
+smartmontools
+hdparm
+nvme-cli
+powertop
+tlp
+tlp-rdw
+acpi
+acpid
+
+# Security
+apparmor
+apparmor-utils
+auditd
+fail2ban
+ufw
+
+# Filesystem
+btrfs-progs
+dosfstools
+exfatprogs
+ntfs-3g
+cryptsetup
+lvm2
+
+# Monitoring
+prometheus-node-exporter
+htop
+iotop
+iftop
+nethogs
+
+# Misc
+man-db
+manpages
+info
+less
+nano
+zip
+unzip
+p7zip-full
+tar
+gzip
+xz-utils
+zstd

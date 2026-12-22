@@ -1,0 +1,51 @@
+[Unit]
+Description=AI OS GUI Overlay
+After=graphical-session.target wayland.target aios-agent.service aios-voice.service
+Wants=graphical-session.target wayland.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=aios
+Group=aios
+WorkingDirectory=/opt/aios
+ExecStart=/opt/aios/bin/aios-gui
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=aios-gui
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=30%
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/aios /var/lib/aios /home/aios /tmp /run/user/1000
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+
+# Wayland/Display access
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_CURRENT_DESKTOP=sway
+SupplementaryGroups=video render input
+
+# Environment
+Environment=AIOS_DATA_DIR=/var/lib/aios
+Environment=AIOS_CONFIG_DIR=/etc/aios
+Environment=AIOS_MODELS_DIR=/var/lib/aios/models
+Environment=AIOS_CACHE_DIR=/var/lib/aios/cache
+Environment=PYTHONPATH=/opt/aios/src
+
+[Install]
+WantedBy=graphical-session.target

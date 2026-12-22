@@ -1,0 +1,26 @@
+#!/bin/bash
+# AI OS Voice Pipeline Entry Point
+set -euo pipefail
+
+# Load user config if exists
+if [[ -f /etc/aios/user.conf ]]; then
+    source /etc/aios/user.conf
+fi
+
+# Export environment
+export AIOS_DATA_DIR="${AIOS_DATA_DIR:-/var/lib/aios}"
+export AIOS_CONFIG_DIR="${AIOS_CONFIG_DIR:-/etc/aios}"
+export AIOS_MODELS_DIR="${AIOS_MODELS_DIR:-/var/lib/aios/models}"
+export AIOS_CACHE_DIR="${AIOS_CACHE_DIR:-/var/lib/aios/cache}"
+export PYTHONPATH="/opt/aios/src:${PYTHONPATH:-}"
+
+# Audio environment
+export PULSE_RUNTIME_PATH="${PULSE_RUNTIME_PATH:-/run/user/1000/pulse}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
+
+# Create directories
+mkdir -p "$AIOS_DATA_DIR/logs" "$AIOS_MODELS_DIR"
+
+# Run voice pipeline
+cd /opt/aios
+exec python3 -m src.voice.voice_pipeline "$@"

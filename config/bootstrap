@@ -1,0 +1,52 @@
+#!/bin/bash
+# live-build bootstrap config for AI OS
+set -e
+
+lb config noauto \
+    --architectures amd64 \
+    --distribution trixie \
+    --debian-installer live \
+    --debian-installer-gui false \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --apt-indices false \
+    --apt-recommends false \
+    --apt-secure true \
+    --apt-source-archives false \
+    --backports false \
+    --binary-filesystem ext4 \
+    --binary-images iso-hybrid \
+    --bootappend-live "boot=live components quiet splash nouveau.modeset=0 i915.enable_psr=0" \
+    --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
+    --bootloader grub-efi \
+    --cache false \
+    --cache-indices false \
+    --cache-packages false \
+    --chroot-filesystem squashfs \
+
+    --debootstrap-options "--variant=minbase --include=systemd,dbus,ca-certificates" \
+    --firmware-binary true \
+    --firmware-chroot true \
+
+    --image-name aios \
+    --initramfs live-boot \
+    --initramfs-compression zstd \
+    --iso-application "AI OS" \
+    --iso-publisher "AI OS Project" \
+    --iso-volume "AI_OS_$(date +%Y%m%d)" \
+    --linux-flavours amd64 \
+    --linux-packages "linux-image-amd64 linux-headers-amd64" \
+    --memtest none \
+    --mode debian \
+    --parent-archive-areas "main contrib non-free non-free-firmware" \
+    --parent-distribution trixie \
+    --parent-mirror-bootstrap "http://deb.debian.org/debian/" \
+    --parent-mirror-chroot-security "http://security.debian.org/debian-security/" \
+    --parent-mirror-binary "http://deb.debian.org/debian/" \
+    --parent-mirror-binary-security "http://security.debian.org/debian-security/" \
+    --security true \
+    --source false \
+    --system live \
+    --uefi-secure-boot enable \
+    --updates true \
+    --verbose \
+    "${@}"

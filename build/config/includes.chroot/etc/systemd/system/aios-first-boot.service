@@ -1,0 +1,23 @@
+[Unit]
+Description=AI OS First Boot Setup
+After=network-online.target graphical-session.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/aios/.first_boot
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aios/bin/first-boot.sh
+StandardOutput=journal+console
+StandardError=journal+console
+SyslogIdentifier=aios-first-boot
+
+# Run on tty1 for interactive prompts
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+
+# No resource limits needed for setup
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,47 @@
+#!/bin/bash
+# AI OS GUI Overlay Entry Point
+set -euo pipefail
+
+# Load user config if exists
+if [[ -f /etc/aios/user.conf ]]; then
+    source /etc/aios/user.conf
+fi
+
+# Export environment
+export AIOS_DATA_DIR="${AIOS_DATA_DIR:-/var/lib/aios}"
+export AIOS_CONFIG_DIR="${AIOS_CONFIG_DIR:-/etc/aios}"
+export AIOS_MODELS_DIR="${AIOS_MODELS_DIR:-/var/lib/aios/models}"
+export AIOS_CACHE_DIR="${AIOS_CACHE_DIR:-/var/lib/aios/cache}"
+export PYTHONPATH="/opt/aios/src:${PYTHONPATH:-}"
+
+# Wayland environment
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=sway
+
+# Create directories
+mkdir -p "$AIOS_DATA_DIR/logs"
+
+# Generate eww config if not exists
+if [[ ! -f /opt/aios/gui/eww/eww.yuck ]]; then
+    python3 -c "
+import sys
+sys.path.insert(0, '/opt/aios/src')
+from src.gui.overlay import setup_gui
+setup_gui()
+"
+fi
+
+# Start eww daemon
+eww -c /opt/aios/gui/eww daemon &
+
+# Wait for daemon
+sleep 2
+
+# Open indicator
+eww -c /opt/aios/gui/eww open indicator
+
+# Run GUI backend
+cd /opt/aios
+exec python3 -m src.gui.overlay "$@"

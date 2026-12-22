@@ -1,0 +1,135 @@
+#!/bin/bash
+# AI OS - Final chroot setup hook
+set -euo pipefail
+
+echo "=== AI OS Setup Hook ==="
+
+# Create aios user (auto-login)
+if ! id "aios" &>/dev/null; then
+    useradd -m -s /bin/zsh -G sudo,audio,video,plugdev,netdev,bluetooth,render,disk,input aios
+    echo "aios:aios" | chpasswd
+    echo "root:aios" | chpasswd
+fi
+
+# Passwordless sudo for aios
+cat > /etc/sudoers.d/aios <<'EOF'
+aios ALL=(ALL) NOPASSWD: ALL
+EOF
+chmod 440 /etc/sudoers.d/aios
+
+# Auto-login for aios on tty1 (systemd)
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin aios --noclear %I $TERM
+EOF
+
+# Disable sleep/hibernate completely
+cat > /etc/systemd/sleep.conf <<'EOF'
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+EOF
+
+# Lid switch - ignore
+mkdir -p /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/lid.conf <<'EOF'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+LidSwitchIgnoreInhibited=no
+EOF
+
+# NetworkManager - manage all interfaces
+cat > /etc/NetworkManager/conf.d/99-aios.conf <<'EOF'
+[main]
+dhcp=internal
+dns=systemd-resolved
+
+[device]
+wifi.scan-rand-mac-address=no
+
+[connectivity]
+uri=http://connectivity-check.ubuntu.com/
+interval=300
+EOF
+
+# systemd-resolved
+cat > /etc/systemd/resolved.conf.d/aios.conf <<'EOF'
+[Resolve]
+DNS=1.1.1.1 8.8.8.8
+DNSOverTLS=yes
+Cache=yes
+LLMNR=yes
+MulticastDNS=yes
+EOF
+
+# UFW - allow local, deny incoming by default
+ufw --force enable
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow from 192.168.0.0/16
+ufw allow from 10.0.0.0/8
+ufw allow from 172.16.0.0/12
+
+# AppArmor - enforce
+systemctl enable apparmor
+
+# TLP - power management (only on AC for background tasks)
+cat > /etc/tlp.d/99-aios.conf <<'EOF'
+# AI OS: background AI tasks only on AC
+START_CHARGE_THRESH_BAT0=75
+STOP_CHARGE_THRESH_BAT0=80
+RESTORE_THRESHOLDS_ON_BAT=1
+EOF
+systemctl enable tlp
+
+# Disable unnecessary services
+systemctl mask systemd-homed.service 2>/dev/null || true
+systemctl mask systemd-userdbd.service 2>/dev/null || true
+
+# Enable needed services
+systemctl enable NetworkManager
+systemctl enable bluetooth
+systemctl enable systemd-resolved
+systemctl enable systemd-timesyncd
+systemctl enable fstrim.timer
+systemctl enable ufw
+systemctl enable fail2ban
+
+# Create AI OS directories
+mkdir -p /opt/aios/{bin,lib,config,data,models,cache,logs}
+mkdir -p /var/lib/aios/{memory,voice,models}
+mkdir -p /etc/aios
+
+chown -R aios:aios /opt/aios /var/lib/aios
+
+# AI OS version file
+echo "AI OS $(date +%Y.%m.%d)" > /etc/aios/version
+echo "Build: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /etc/aios/version
+
+# First boot marker
+touch /var/lib/aios/.first_boot
+
+# MOTD
+cat > /etc/motd <<'EOF'
+
+   █████╗ ███████╗██╗   ██╗███████╗██████╗
+  ██╔══██╗██╔════╝██║   ██║██╔════╝██╔══██╗
+  ███████║█████╗  ██║   ██║█████╗  ██████╔╝
+  ██╔══██║██╔══╝  ██║   ██║██╔══╝  ██╔══██╗
+  ██║  ██║███████╗╚██████╔╝███████╗██║  ██║
+  ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝
+
+  AI OS — Your Personal AI Station
+  Version: $(cat /etc/aios/version | head -1)
+
+  Welcome, aios. Say "Компьютер" to begin.
+
+EOF
+
+echo "=== AI OS Setup Hook Complete ==="

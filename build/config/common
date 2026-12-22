@@ -1,0 +1,6 @@
+#!/bin/bash
+# live-build common config for AI OS
+set -e
+
+# This file is sourced by lb config
+# Additional configuration that applies to all stages

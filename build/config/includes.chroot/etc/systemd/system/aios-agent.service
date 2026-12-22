@@ -1,0 +1,45 @@
+[Unit]
+Description=AI OS Core Agent
+After=network-online.target ollama.service
+Wants=network-online.target ollama.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=aios
+Group=aios
+WorkingDirectory=/opt/aios
+ExecStart=/opt/aios/bin/aios-agent --daemon
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=aios-agent
+
+# Resource limits
+MemoryMax=2G
+CPUQuota=80%
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/aios /var/lib/aios /home/aios /tmp
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+
+# Environment
+Environment=AIOS_DATA_DIR=/var/lib/aios
+Environment=AIOS_CONFIG_DIR=/etc/aios
+Environment=AIOS_MODELS_DIR=/var/lib/aios/models
+Environment=AIOS_CACHE_DIR=/var/lib/aios/cache
+Environment=OLLAMA_HOST=http://localhost:11434
+Environment=PYTHONPATH=/opt/aios/src
+
+[Install]
+WantedBy=multi-user.target

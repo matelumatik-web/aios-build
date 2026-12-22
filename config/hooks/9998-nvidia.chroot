@@ -1,0 +1,71 @@
+#!/bin/bash
+# AI OS - NVIDIA Driver Installation Hook
+# Installs NVIDIA drivers for RTX 3050
+set -euo pipefail
+
+echo "=== NVIDIA Driver Setup ==="
+
+# Check if NVIDIA GPU present
+if ! lspci | grep -qi nvidia; then
+    echo "No NVIDIA GPU detected, skipping driver installation"
+    exit 0
+fi
+
+# Detect recommended driver
+DRIVER=$(nvidia-detect 2>/dev/null | grep -oP 'nvidia-driver-\K\d+' | head -1 || echo "550")
+echo "Recommended driver version: $DRIVER"
+
+# Add non-free firmware if not present
+if ! grep -q "non-free-firmware" /etc/apt/sources.list; then
+    sed -i 's/main contrib non-free/main contrib non-free non-free-firmware/g' /etc/apt/sources.list
+fi
+
+# Update and install
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    nvidia-driver-${DRIVER} \
+    nvidia-settings \
+    nvidia-smi \
+    libcuda1 \
+    nvidia-cuda-toolkit \
+    clinfo
+
+# Enable persistence daemon
+systemctl enable nvidia-persistenced
+
+# Configure modprobe
+cat > /etc/modprobe.d/nvidia.conf <<'EOF'
+# NVIDIA options for RTX 3050 (Ampere)
+options nvidia NVreg_EnableMSI=1 NVreg_RegistryDwords="PowerMizerEnable=0x1;PerfLevelSrc=0x2222"
+options nvidia_drm modeset=1 fbdev=1
+EOF
+
+# Update initramfs
+update-initramfs -u
+
+# Add nvidia to modules-load
+echo "nvidia" >> /etc/modules-load.d/nvidia.conf
+echo "nvidia_drm" >> /etc/modules-load.d/nvidia.conf
+echo "nvidia_uvm" >> /etc/modules-load.d/nvidia.conf
+
+# Configure X11/Wayland for NVIDIA
+mkdir -p /etc/X11/xorg.conf.d
+cat > /etc/X11/xorg.conf.d/10-nvidia.conf <<'EOF'
+Section "Device"
+    Identifier "NVIDIA GPU"
+    Driver "nvidia"
+    Option "AllowEmptyInitialConfiguration"
+    Option "PrimaryGPU" "yes"
+    Option "HardDPMS" "true"
+EndSection
+EOF
+
+# Wayland: enable NVIDIA GBM
+cat > /etc/environment.d/nvidia.conf <<'EOF'
+GBM_BACKEND=nvidia-drm
+__GLX_VENDOR_LIBRARY_NAME=nvidia
+WLR_NO_HARDWARE_CURSORS=1
+WLR_RENDERER=vulkan
+EOF
+
+echo "=== NVIDIA Driver Setup Complete ==="
